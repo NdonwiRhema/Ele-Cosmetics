@@ -1,0 +1,27 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    // User selfies — users can upload to their own directory
+    match /selfies/{userId}/{allPaths=**} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null && request.auth.uid == userId
+                   && request.resource.size < 10 * 1024 * 1024  // 10MB max
+                   && request.resource.contentType.matches('image/.*');
+    }
+
+    // Share cards — public read so social platforms can fetch the image
+    match /share-cards/{userId}/{allPaths=**} {
+      allow read: if true;
+      allow write: if request.auth != null && request.auth.uid == userId
+                   && request.resource.size < 5 * 1024 * 1024   // 5MB max
+                   && request.resource.contentType.matches('image/.*');
+    }
+
+    // Product images — admin only
+    match /products/{allPaths=**} {
+      allow read: if true;
+      allow write: if false;
+    }
+  }
+}
